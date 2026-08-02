@@ -328,7 +328,7 @@ end
 local function MakeUpgradeCard(title, levelLabel, effectLabel, button)
     return UI.Panel {
         flexGrow = 1, flexBasis = 0, flexShrink = 1,
-        padding = 10, gap = 5, alignItems = "center",
+        padding = 8, gap = 5, alignItems = "center",
         backgroundColor = {42,31,94,245},
         children = {
             UI.Label { text = title, fontSize = 10.5, fontWeight = "bold" },
@@ -363,29 +363,29 @@ local function CreateUI()
         fontSize = 9, fontColor = {255,255,255,170}, textAlign = "center",
     }
     focusButton_ = UI.Button {
-        text = "聚光 +5", variant = "primary", width = 150,
+        text = "轻触聚光 +5", variant = "primary", width = 190, height = 56,
         textColor = {26,17,64,255}, backgroundGradient = goldGradient,
-        onClick = function() FocusLight() end,
+        onPointerDown = function() FocusLight() end,
     }
 
     lensLevel_ = UI.Label { text = "Lv.1", fontSize = 9, fontColor = {255,255,255,170} }
     lensEffect_ = UI.Label { text = "基础 1/秒", fontSize = 8.5, fontColor = {61,214,232,255} }
     lensButton_ = UI.Button {
-        text = "升级 10", variant = "secondary", width = "100%", height = 38,
+        text = "升级 10", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
         onClick = function() BuyUpgrade("lens") end,
     }
     beaconLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {255,255,255,170} }
     beaconEffect_ = UI.Label { text = "产量 ×1.00", fontSize = 8.5, fontColor = {61,214,232,255} }
     beaconButton_ = UI.Button {
-        text = "升级 60", variant = "secondary", width = "100%", height = 38,
+        text = "升级 60", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
         onClick = function() BuyUpgrade("beacon") end,
     }
     bellLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {255,255,255,170} }
     bellEffect_ = UI.Label { text = "离线 2.0小时", fontSize = 8.5, fontColor = {61,214,232,255} }
     bellButton_ = UI.Button {
-        text = "升级 180", variant = "secondary", width = "100%", height = 38,
+        text = "升级 180", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
         onClick = function() BuyUpgrade("bell") end,
     }
@@ -407,7 +407,7 @@ local function CreateUI()
                 children = {
                     offlineTitle_, offlineText_,
                     UI.Button {
-                        text = "收下星火", variant = "primary", width = "100%",
+                        text = "收下星火", variant = "primary", width = "100%", height = 54,
                         textColor = {26,17,64,255}, backgroundGradient = goldGradient,
                         onClick = function()
                             offlinePanel_:Hide()
@@ -640,8 +640,12 @@ function Start()
         print("ERROR: Failed to create NanoVG context")
         return
     end
+    nvgSetRenderOrder(vg_, 10)
 
-    UI.Init({ theme = AstroonTheme(), scale = UI.Scale.DEFAULT })
+    UI.Init({
+        theme = AstroonTheme(),
+        scale = UI.Scale.DESIGN_RESOLUTION(DESIGN_W, DESIGN_H),
+    })
     CreateUI()
     UpdateUI()
 

@@ -9,6 +9,7 @@ local CELL = 34
 local BOARD_X = (DESIGN_W - COLS * CELL) * 0.5
 local BOARD_Y = 96
 local ROUND_TIME = 180
+local TOTAL_WAVES = 3
 
 local EMPTY, WALL, CRATE = 0, 1, 2
 
@@ -17,6 +18,8 @@ local uiRoot_ = nil
 local scoreLabel_ = nil
 local timerLabel_ = nil
 local statsLabel_ = nil
+local comboLabel_ = nil
+local noticeLabel_ = nil
 local resultPanel_ = nil
 local resultTitle_ = nil
 local resultText_ = nil
@@ -26,6 +29,13 @@ local drawScale_, offsetX_, offsetY_ = 1.0, 0.0, 0.0
 local elapsed_ = 0.0
 local roundTimer_ = ROUND_TIME * 1.0
 local score_ = 0
+local combo_ = 0
+local maxCombo_ = 0
+local comboTimer_ = 0.0
+local wave_ = 1
+local waveDelay_ = 0.0
+local graceTimer_ = 0.0
+local noticeTimer_ = 0.0
 local gameState_ = "playing"
 local map_ = {}
 local player_ = nil
@@ -175,6 +185,26 @@ local function SpawnParticles(col, row, color, count)
     end
 end
 
+local function ShowNotice(text, duration)
+    noticeTimer_ = duration or 1.5
+    if noticeLabel_ then
+        noticeLabel_:SetText(text)
+        noticeLabel_:Show()
+    end
+end
+
+local function AddScore(baseScore)
+    if comboTimer_ > 0 then
+        combo_ = combo_ + 1
+    else
+        combo_ = 1
+    end
+    comboTimer_ = 3.5
+    maxCombo_ = math.max(maxCombo_, combo_)
+    local multiplier = math.min(4, 1 + math.floor((combo_ - 1) / 3))
+    score_ = score_ + baseScore * multiplier
+end
+
 local function UpdateHUD()
     if not scoreLabel_ then return end
     scoreLabel_:SetText("得分 " .. tostring(score_))
@@ -183,9 +213,17 @@ local function UpdateHUD()
         math.floor(math.max(0, roundTimer_) % 60)))
     if player_ then
         statsLabel_:SetText(string.format(
-            "水泡 %d/%d   威力 %d   移速 %d   对手 %d",
-            player_.bombsActive, player_.bombMax, player_.range, player_.speed,
-            CountAliveBots()))
+            "生命 %d   波次 %d/%d   水泡 %d/%d   威力 %d   对手 %d%s",
+            player_.lives, wave_, TOTAL_WAVES, player_.bombsActive, player_.bombMax,
+            player_.range, CountAliveBots(), player_.shield > 0 and "   护盾" or ""))
+    end
+    if comboLabel_ then
+        if combo_ >= 2 and comboTimer_ > 0 then
+            local multiplier = math.min(4, 1 + math.floor((combo_ - 1) / 3))
+            comboLabel_:SetText(string.format("连击 %d  ×%d", combo_, multiplier))
+        else
+            comboLabel_:SetText("第 " .. tostring(wave_) .. " 波")
+        end
     end
 end
 
@@ -237,32 +275,59 @@ local function NewCharacter(col, row, color, isPlayer)
     return {
         col = col,
         row = row,
+        spawnCol = col,
+        spawnRow = row,
         alive = true,
         color = color,
         isPlayer = isPlayer == true,
-        bombMax = isPlayer and 1 or 1,
+        bombMax = isPlayer and 2 or 1,
         bombsActive = 0,
         range = isPlayer and 2 or 2,
         speed = isPlayer and 1 or 1,
+        lives = isPlayer and 3 or 1,
+        shield = 0,
+        invulnerable = isPlayer and 2.2 or 0.0,
         moveTimer = 0.0,
         thinkTimer = 0.15 + math.random() * 0.18,
-        bombCooldown = 0.6,
+        bombCooldown = isPlayer and 0.0 or 1.0,
+        escapeTimer = 0.0,
+        lastBombCol = col,
+        lastBombRow = row,
     }
+end
+
+local function SpawnWave(wave)
+    local spawns = {
+        {COLS - 1, 2, {245, 50, 45, 255}},
+        {2, ROWS - 1, {214, 53, 255, 255}},
+        {COLS - 1, ROWS - 1, {67, 213, 44, 255}},
+    }
+    bots_ = {}
+    for index = 1, math.min(wave, #spawns) do
+        local spawn = spawns[index]
+        local bot = NewCharacter(spawn[1], spawn[2], spawn[3], false)
+        bot.range = math.min(3, 1 + wave)
+        bot.speed = wave >= 3 and 2 or 1
+        bot.thinkTimer = 0.35 + index * 0.08
+        bot.bombCooldown = 1.1 + index * 0.18
+        bots_[#bots_ + 1] = bot
+    end
+    graceTimer_ = 1.8
+    ShowNotice("第 " .. tostring(wave) .. " 波 · 准备！", 1.8)
+    UpdateHUD()
 end
 
 function StartNewRound()
     roundTimer_ = ROUND_TIME * 1.0
     score_ = 0
+    combo_, maxCombo_, comboTimer_ = 0, 0, 0.0
+    wave_, waveDelay_, graceTimer_ = 1, 0.0, 2.2
     gameState_ = "playing"
     bombs_, flames_, pickups_, particles_ = {}, {}, {}, {}
     heldMove_ = { up = false, down = false, left = false, right = false }
     BuildMap()
     player_ = NewCharacter(2, 2, {52, 185, 255, 255}, true)
-    bots_ = {
-        NewCharacter(COLS - 1, 2, {245, 50, 45, 255}, false),
-        NewCharacter(2, ROWS - 1, {214, 53, 255, 255}, false),
-        NewCharacter(COLS - 1, ROWS - 1, {67, 213, 44, 255}, false),
-    }
+    SpawnWave(wave_)
     if resultPanel_ then resultPanel_:Hide() end
     UpdateHUD()
 end
@@ -274,13 +339,16 @@ local function CollectPickup(entity)
         entity.bombMax = math.min(5, entity.bombMax + 1)
     elseif pickup.kind == "range" then
         entity.range = math.min(6, entity.range + 1)
-    else
+    elseif pickup.kind == "speed" then
         entity.speed = math.min(5, entity.speed + 1)
+    else
+        entity.shield = 1
     end
     table.remove(pickups_, index)
     if entity.isPlayer then
-        score_ = score_ + 100
+        AddScore(100)
         SpawnParticles(entity.col, entity.row, {255, 198, 26, 255}, 12)
+        if pickup.kind == "shield" then ShowNotice("获得护盾！", 1.2) end
         UpdateHUD()
     end
 end
@@ -305,17 +373,20 @@ end
 
 local function PlaceBomb(entity)
     if gameState_ ~= "playing" or not entity or not entity.alive then return false end
+    if not entity.isPlayer and graceTimer_ > 0 then return false end
     if entity.bombsActive >= entity.bombMax then return false end
     if FindBombAt(entity.col, entity.row) then return false end
     bombs_[#bombs_ + 1] = {
         col = entity.col,
         row = entity.row,
-        fuse = 2.1,
+        fuse = entity.isPlayer and 2.1 or 2.4,
         range = entity.range,
         owner = entity,
         pulse = math.random() * math.pi * 2,
     }
     entity.bombsActive = entity.bombsActive + 1
+    entity.escapeTimer = entity.isPlayer and 0.0 or 1.7
+    entity.lastBombCol, entity.lastBombRow = entity.col, entity.row
     if entity.isPlayer then UpdateHUD() end
     return true
 end
@@ -331,9 +402,11 @@ local function AddFlame(col, row)
 end
 
 local function MaybeDropPickup(col, row)
-    if math.random() >= 0.34 then return end
+    if math.random() >= 0.46 then return end
     local roll = math.random()
-    local kind = roll < 0.36 and "capacity" or (roll < 0.72 and "range" or "speed")
+    local kind = roll < 0.27 and "capacity"
+        or (roll < 0.54 and "range"
+        or (roll < 0.80 and "speed" or "shield"))
     pickups_[#pickups_ + 1] = { col = col, row = row, kind = kind, pulse = 0.0 }
 end
 
@@ -342,7 +415,7 @@ local function DestroyCrate(col, row, owner)
     MaybeDropPickup(col, row)
     SpawnParticles(col, row, {255, 146, 3, 255}, 10)
     if owner and owner.isPlayer then
-        score_ = score_ + 50
+        AddScore(50)
     end
 end
 
@@ -384,30 +457,97 @@ local function IsFlameAt(col, row)
     return false
 end
 
-local function KillCharacter(entity)
-    if not entity.alive then return end
-    entity.alive = false
-    SpawnParticles(entity.col, entity.row, entity.color, 24)
-    if entity.isPlayer then
-        ShowResult("本轮失败", "你被水浪击中了\n得分 " .. tostring(score_))
-    else
-        score_ = score_ + 250
-        if CountAliveBots() == 0 and player_.alive then
-            ShowResult("竞技胜利", "所有对手都被淘汰\n得分 " .. tostring(score_))
+local function BlastReaches(originCol, originRow, range, col, row)
+    if originCol ~= col and originRow ~= row then return false end
+    local dc = col == originCol and 0 or (col > originCol and 1 or -1)
+    local dr = row == originRow and 0 or (row > originRow and 1 or -1)
+    local distance = math.abs(col - originCol) + math.abs(row - originRow)
+    if distance > range then return false end
+    for step = 1, distance do
+        local checkCol = originCol + dc * step
+        local checkRow = originRow + dr * step
+        if not IsInside(checkCol, checkRow) or map_[checkRow][checkCol] == WALL then
+            return false
+        end
+        if map_[checkRow][checkCol] == CRATE then
+            return false
         end
     end
-    UpdateHUD()
+    return true
 end
 
-local function IsDangerous(col, row)
+local function IsDangerous(col, row, horizon)
     if IsFlameAt(col, row) then return true end
+    horizon = horizon or 1.35
     for _, bomb in ipairs(bombs_) do
-        if bomb.fuse < 0.8 then
-            if bomb.col == col and math.abs(bomb.row - row) <= bomb.range then return true end
-            if bomb.row == row and math.abs(bomb.col - col) <= bomb.range then return true end
+        if bomb.fuse <= horizon and BlastReaches(bomb.col, bomb.row, bomb.range, col, row) then
+            return true
         end
     end
     return false
+end
+
+local function FindSafeRespawn()
+    local bestCol, bestRow, bestDistance = 2, 2, math.huge
+    for row = 2, ROWS - 1 do
+        for col = 2, COLS - 1 do
+            local distance = math.abs(col - 2) + math.abs(row - 2)
+            if distance < bestDistance and not IsBlocked(col, row)
+                and not IsDangerous(col, row, 2.5) then
+                bestCol, bestRow, bestDistance = col, row, distance
+            end
+        end
+    end
+    return bestCol, bestRow
+end
+
+local function CompleteWave()
+    if wave_ >= TOTAL_WAVES then
+        score_ = score_ + 1000
+        ShowResult("三波通关！", string.format(
+            "竞技场已清空\n得分 %d\n最高连击 %d", score_, maxCombo_))
+    else
+        score_ = score_ + wave_ * 400
+        roundTimer_ = math.min(ROUND_TIME, roundTimer_ + 15)
+        wave_ = wave_ + 1
+        waveDelay_ = 2.2
+        graceTimer_ = 3.0
+        ShowNotice("波次完成 · 奖励时间 +15 秒", 2.0)
+    end
+end
+
+local function KillCharacter(entity)
+    if not entity.alive or entity.invulnerable > 0 then return end
+    if entity.shield > 0 then
+        entity.shield = 0
+        entity.invulnerable = 1.3
+        SpawnParticles(entity.col, entity.row, {111, 231, 255, 255}, 18)
+        if entity.isPlayer then ShowNotice("护盾抵挡了水浪！", 1.3) end
+        UpdateHUD()
+        return
+    end
+
+    SpawnParticles(entity.col, entity.row, entity.color, 24)
+    if entity.isPlayer then
+        entity.lives = entity.lives - 1
+        combo_, comboTimer_ = 0, 0.0
+        if entity.lives > 0 then
+            entity.col, entity.row = FindSafeRespawn()
+            entity.invulnerable = 2.2
+            heldMove_.up, heldMove_.down = false, false
+            heldMove_.left, heldMove_.right = false, false
+            ShowNotice("重新出发 · 剩余生命 " .. tostring(entity.lives), 1.8)
+        else
+            entity.alive = false
+            ShowResult("挑战结束", string.format(
+                "三次机会已用完\n得分 %d\n最高连击 %d", score_, maxCombo_))
+        end
+    else
+        entity.alive = false
+        AddScore(250)
+        if CountAliveBots() == 0 and player_.alive then CompleteWave() end
+    end
+    UpdateHUD()
 end
 
 local function HasCrateNearby(entity)
@@ -420,56 +560,57 @@ end
 
 local function BotCanAttackPlayer(bot)
     if not player_.alive then return false end
-    if bot.col == player_.col and math.abs(bot.row - player_.row) <= bot.range then return true end
-    if bot.row == player_.row and math.abs(bot.col - player_.col) <= bot.range then return true end
-    return false
+    return BlastReaches(bot.col, bot.row, bot.range, player_.col, player_.row)
+end
+
+local function BotCellScore(bot, col, row)
+    if IsDangerous(col, row, 1.6) then return -1000 end
+    local score = math.random() * 1.5
+    local pickup = FindPickupAt(col, row)
+    if pickup then score = score + 7 end
+
+    if bot.escapeTimer > 0 then
+        score = score + (math.abs(col - bot.lastBombCol) + math.abs(row - bot.lastBombRow)) * 3
+    elseif player_ and player_.alive then
+        score = score - (math.abs(col - player_.col) + math.abs(row - player_.row)) * 0.22
+    end
+
+    for _, bomb in ipairs(bombs_) do
+        local distance = math.abs(col - bomb.col) + math.abs(row - bomb.row)
+        score = score + math.min(distance, 5) * 0.08
+        if BlastReaches(bomb.col, bomb.row, bomb.range, col, row) then
+            score = score - math.max(0, 3.0 - bomb.fuse) * 4
+        end
+    end
+    return score
 end
 
 local function UpdateBot(bot, dt)
     if not bot.alive or gameState_ ~= "playing" then return end
+    if graceTimer_ > 0 then return end
     bot.thinkTimer = bot.thinkTimer - dt
     bot.bombCooldown = math.max(0, bot.bombCooldown - dt)
+    bot.escapeTimer = math.max(0, bot.escapeTimer - dt)
     if bot.thinkTimer > 0 then return end
     bot.thinkTimer = math.max(0.11, 0.29 - bot.speed * 0.025) + math.random() * 0.12
 
     if bot.bombCooldown <= 0 and bot.bombsActive < bot.bombMax
+        and not IsDangerous(bot.col, bot.row, 1.0)
         and (HasCrateNearby(bot) or BotCanAttackPlayer(bot)) then
-        if PlaceBomb(bot) then bot.bombCooldown = 1.0 + math.random() * 0.8 end
+        if PlaceBomb(bot) then bot.bombCooldown = 1.25 + math.random() * 0.75 end
     end
 
-    local candidates = {}
-    local preferred = {}
-    local dcToPlayer = player_.col == bot.col and 0 or (player_.col > bot.col and 1 or -1)
-    local drToPlayer = player_.row == bot.row and 0 or (player_.row > bot.row and 1 or -1)
-    if math.abs(player_.col - bot.col) >= math.abs(player_.row - bot.row) then
-        preferred = {{dcToPlayer, 0}, {0, drToPlayer}}
-    else
-        preferred = {{0, drToPlayer}, {dcToPlayer, 0}}
-    end
-
-    for _, pair in ipairs(preferred) do
-        if (pair[1] ~= 0 or pair[2] ~= 0) and not IsBlocked(bot.col + pair[1], bot.row + pair[2]) then
-            candidates[#candidates + 1] = pair
-        end
-    end
+    local bestDirection, bestScore = nil, -math.huge
     for _, direction in ipairs(DIRECTIONS) do
         local col, row = bot.col + direction.dc, bot.row + direction.dr
         if not IsBlocked(col, row) then
-            candidates[#candidates + 1] = {direction.dc, direction.dr}
-        end
-    end
-
-    if #candidates > 0 then
-        local safe = {}
-        for _, pair in ipairs(candidates) do
-            if not IsDangerous(bot.col + pair[1], bot.row + pair[2]) then
-                safe[#safe + 1] = pair
+            local score = BotCellScore(bot, col, row)
+            if score > bestScore then
+                bestDirection, bestScore = direction, score
             end
         end
-        local pool = #safe > 0 and safe or candidates
-        local choice = pool[math.random(1, #pool)]
-        TryMove(bot, choice[1], choice[2])
     end
+    if bestDirection then TryMove(bot, bestDirection.dc, bestDirection.dr) end
 end
 
 local function UpdateMovement(dt)
@@ -504,6 +645,18 @@ local function UpdateBombs(dt)
 end
 
 local function UpdateEffects(dt)
+    if player_ then player_.invulnerable = math.max(0, player_.invulnerable - dt) end
+    for _, bot in ipairs(bots_) do
+        bot.invulnerable = math.max(0, bot.invulnerable - dt)
+    end
+    if comboTimer_ > 0 then
+        comboTimer_ = math.max(0, comboTimer_ - dt)
+        if comboTimer_ == 0 then combo_ = 0 end
+    end
+    if noticeTimer_ > 0 then
+        noticeTimer_ = math.max(0, noticeTimer_ - dt)
+        if noticeTimer_ == 0 and noticeLabel_ then noticeLabel_:Hide() end
+    end
     for index = #flames_, 1, -1 do
         flames_[index].time = flames_[index].time - dt
         if flames_[index].time <= 0 then table.remove(flames_, index) end
@@ -531,6 +684,11 @@ local function UpdateGame(dt)
     UpdateEffects(dt)
     if gameState_ ~= "playing" then return end
     roundTimer_ = math.max(0, roundTimer_ - dt)
+    graceTimer_ = math.max(0, graceTimer_ - dt)
+    if waveDelay_ > 0 then
+        waveDelay_ = math.max(0, waveDelay_ - dt)
+        if waveDelay_ == 0 then SpawnWave(wave_) end
+    end
     UpdateMovement(dt)
     for _, bot in ipairs(bots_) do UpdateBot(bot, dt) end
     UpdateBombs(dt)
@@ -560,8 +718,8 @@ local function DirectionButton(text, name, left, bottom)
         position = "absolute",
         left = left,
         bottom = bottom,
-        width = 58,
-        height = 54,
+        width = 62,
+        height = 58,
         onPointerDown = function() SetHeldDirection(name, true) end,
         onPointerUp = function() SetHeldDirection(name, false) end,
         onPointerCancel = function() SetHeldDirection(name, false) end,
@@ -582,12 +740,29 @@ local function CreateUI()
         fontColor = {255,198,26,255},
         textStroke = {width = 2, color = {10,16,32,255}},
     }
+    comboLabel_ = UI.Label {
+        text = "第 1 波",
+        position = "absolute", top = 18, right = 18, width = 140,
+        fontSize = 13, fontWeight = "bold", textAlign = "right",
+        fontColor = {111,231,255,255},
+        textStroke = {width = 2, color = {10,16,32,255}},
+    }
     statsLabel_ = UI.Label {
         text = "",
         position = "absolute", top = 58, left = 15, width = 420,
-        fontSize = 10.5, fontWeight = "bold", textAlign = "center",
+        fontSize = 9.5, fontWeight = "bold", textAlign = "center",
         fontColor = {213,226,255,255},
         textStroke = {width = 1, color = {10,16,32,255}},
+    }
+    noticeLabel_ = UI.Label {
+        text = "", visible = false,
+        position = "absolute", top = 260, left = 55, width = 340, height = 62,
+        fontSize = 20, fontWeight = "bold", textAlign = "center",
+        padding = 12, backgroundColor = {10,16,32,225},
+        borderWidth = 3, borderColor = {111,231,255,255}, borderRadius = 0,
+        fontColor = {255,198,26,255},
+        textStroke = {width = 2, color = {10,16,32,255}},
+        pointerEvents = "none",
     }
 
     resultTitle_ = UI.Label {
@@ -622,28 +797,30 @@ local function CreateUI()
         },
     }
 
-    local designRoot = UI.Panel {
+    local designRoot = UI.SafeAreaView {
+        nativeMenuInset = true,
         width = DESIGN_W, height = DESIGN_H,
         pointerEvents = "box-none",
         children = {
-            scoreLabel_, timerLabel_, statsLabel_,
-            DirectionButton("上", "up", 78, 142),
-            DirectionButton("左", "left", 20, 84),
-            DirectionButton("右", "right", 136, 84),
-            DirectionButton("下", "down", 78, 26),
+            scoreLabel_, timerLabel_, comboLabel_, statsLabel_,
+            DirectionButton("上", "up", 84, 148),
+            DirectionButton("左", "left", 18, 86),
+            DirectionButton("右", "right", 150, 86),
+            DirectionButton("下", "down", 84, 24),
             UI.Button {
                 text = "放置水泡",
                 variant = "danger",
-                position = "absolute", right = 30, bottom = 58,
-                width = 142, height = 92, fontSize = 16.5,
-                onClick = function() PlaceBomb(player_) end,
+                position = "absolute", right = 24, bottom = 58,
+                width = 150, height = 100, fontSize = 16.5,
+                onPointerDown = function() PlaceBomb(player_) end,
             },
             UI.Label {
-                text = "WASD / 方向键移动    空格放置",
+                text = "触屏按住移动 · 点击放泡 / WASD + 空格",
                 position = "absolute", bottom = 5, left = 190, width = 245,
                 fontSize = 8.5, textAlign = "center",
                 fontColor = {213,226,255,190},
             },
+            noticeLabel_,
             resultPanel_,
         },
     }
@@ -755,7 +932,8 @@ local function DrawPickup(ctx, pickup)
     nvgCircle(ctx, cx, cy, 10 * pulse)
     local color = pickup.kind == "capacity" and nvgRGBA(214,53,255,255)
         or (pickup.kind == "range" and nvgRGBA(255,198,26,255)
-        or nvgRGBA(67,213,44,255))
+        or (pickup.kind == "speed" and nvgRGBA(67,213,44,255)
+        or nvgRGBA(111,231,255,255)))
     nvgFillColor(ctx, color)
     nvgFill(ctx)
     nvgStrokeWidth(ctx, 3)
@@ -773,6 +951,11 @@ local function DrawPickup(ctx, pickup)
         nvgLineTo(ctx, cx + 6, cy)
         nvgMoveTo(ctx, cx, cy - 6)
         nvgLineTo(ctx, cx, cy + 6)
+    elseif pickup.kind == "shield" then
+        nvgCircle(ctx, cx, cy, 5)
+        nvgMoveTo(ctx, cx - 4, cy + 1)
+        nvgLineTo(ctx, cx, cy + 6)
+        nvgLineTo(ctx, cx + 4, cy + 1)
     else
         nvgCircle(ctx, cx - 4, cy, 3)
         nvgCircle(ctx, cx + 4, cy, 3)
@@ -845,6 +1028,19 @@ local function DrawCharacter(ctx, character)
         nvgCircle(ctx, cx, cy, 15 + math.sin(elapsed_ * 5))
         nvgStrokeWidth(ctx, 2)
         nvgStrokeColor(ctx, nvgRGBA(111,231,255,180))
+        nvgStroke(ctx)
+    end
+    if character.shield > 0 then
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, cx, cy, 18 + math.sin(elapsed_ * 7) * 1.5)
+        nvgStrokeWidth(ctx, 3)
+        nvgStrokeColor(ctx, nvgRGBA(111,231,255,220))
+        nvgStroke(ctx)
+    elseif character.invulnerable > 0 then
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, cx, cy, 17 + math.sin(elapsed_ * 10) * 2)
+        nvgStrokeWidth(ctx, 2)
+        nvgStrokeColor(ctx, nvgRGBA(255,198,26,210))
         nvgStroke(ctx)
     end
 end
