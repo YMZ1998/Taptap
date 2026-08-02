@@ -608,7 +608,7 @@ local function DrawParticles(ctx)
     end
 end
 
-local function HandleNanoVGRender()
+function HandleNanoVGRender()
     if not vg_ then return end
     RecalcLayout()
     nvgBeginFrame(vg_, logicalW_, logicalH_, dpr_)
