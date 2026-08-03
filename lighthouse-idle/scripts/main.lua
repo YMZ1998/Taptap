@@ -523,6 +523,7 @@ local function SpawnShip()
         progress = 0,
         speed = 0.08 + math.random() * 0.035,
         phase = math.random() * math.pi * 2,
+        variant = math.random(1, 3),
     }
 end
 
@@ -691,19 +692,120 @@ local function DrawLight(ctx)
     nvgStroke(ctx)
 end
 
-local function DrawShips(ctx)
-    for _, s in ipairs(ships_) do
+local function DrawSeaProps(ctx)
+    local buoys = {
+        {82, 318, {255,91,112}},
+        {365, 344, {75,226,215}},
+    }
+    for index, buoy in ipairs(buoys) do
+        local bob = math.sin(elapsed_ * 1.8 + index * 2.4) * 2
+        local x, y, color = buoy[1], buoy[2] + bob, buoy[3]
         nvgBeginPath(ctx)
-        nvgMoveTo(ctx, s.x, s.y - 10)
-        nvgLineTo(ctx, s.x + 8, s.y + 8)
-        nvgLineTo(ctx, s.x, s.y + 5)
-        nvgLineTo(ctx, s.x - 8, s.y + 8)
-        nvgClosePath(ctx)
-        nvgFillColor(ctx, nvgRGBA(220,237,245,235))
+        nvgCircle(ctx, x, y, 15)
+        nvgFillPaint(ctx, nvgRadialGradient(ctx, x, y, 2, 15,
+            nvgRGBA(color[1],color[2],color[3],55),
+            nvgRGBA(color[1],color[2],color[3],0)))
         nvgFill(ctx)
         nvgBeginPath(ctx)
-        nvgRect(ctx, s.x - 1.5, s.y - 5, 3, 8)
-        nvgFillColor(ctx, nvgRGBA(61,214,232,255))
+        nvgMoveTo(ctx, x - 6, y + 7)
+        nvgLineTo(ctx, x, y - 5)
+        nvgLineTo(ctx, x + 6, y + 7)
+        nvgClosePath(ctx)
+        nvgFillColor(ctx, nvgRGBA(color[1],color[2],color[3],240))
+        nvgFill(ctx)
+        nvgStrokeWidth(ctx, 1.5)
+        nvgStrokeColor(ctx, nvgRGBA(4,16,30,255))
+        nvgStroke(ctx)
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, x, y - 5)
+        nvgLineTo(ctx, x, y - 12)
+        nvgStrokeWidth(ctx, 1.5)
+        nvgStrokeColor(ctx, nvgRGBA(194,218,225,230))
+        nvgStroke(ctx)
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, x, y - 13, 2.5)
+        nvgFillColor(ctx, nvgRGBA(255,229,128,245))
+        nvgFill(ctx)
+    end
+
+    nvgBeginPath(ctx)
+    nvgEllipse(ctx, 50, 548, 42, 13)
+    nvgEllipse(ctx, 406, 575, 48, 14)
+    nvgFillColor(ctx, nvgRGBA(3,19,29,205))
+    nvgFill(ctx)
+end
+
+local function DrawShips(ctx)
+    for _, s in ipairs(ships_) do
+        local x = s.x
+        local y = s.y + math.sin(elapsed_ * 3 + s.phase) * 1.8
+
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, x - 10, y + 9)
+        nvgLineTo(ctx, x - 4, y + 15)
+        nvgMoveTo(ctx, x + 10, y + 9)
+        nvgLineTo(ctx, x + 4, y + 15)
+        nvgStrokeWidth(ctx, 1.5)
+        nvgStrokeColor(ctx, nvgRGBA(75,226,215,70))
+        nvgStroke(ctx)
+
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, x - 11, y + 5)
+        nvgLineTo(ctx, x + 11, y + 5)
+        nvgLineTo(ctx, x + 7, y + 11)
+        nvgLineTo(ctx, x - 7, y + 11)
+        nvgClosePath(ctx)
+        local hullColor = s.variant == 1 and nvgRGBA(224,237,236,245)
+            or (s.variant == 2 and nvgRGBA(255,176,82,245)
+            or nvgRGBA(92,168,255,245))
+        nvgFillColor(ctx, hullColor)
+        nvgFill(ctx)
+        nvgStrokeWidth(ctx, 1.8)
+        nvgStrokeColor(ctx, nvgRGBA(4,16,30,255))
+        nvgStroke(ctx)
+
+        if s.variant == 1 then
+            nvgBeginPath(ctx)
+            nvgMoveTo(ctx, x, y + 4)
+            nvgLineTo(ctx, x, y - 12)
+            nvgStrokeWidth(ctx, 1.8)
+            nvgStrokeColor(ctx, nvgRGBA(194,218,225,255))
+            nvgStroke(ctx)
+            nvgBeginPath(ctx)
+            nvgMoveTo(ctx, x + 1, y - 11)
+            nvgLineTo(ctx, x + 9, y + 2)
+            nvgLineTo(ctx, x + 1, y + 2)
+            nvgClosePath(ctx)
+            nvgFillColor(ctx, nvgRGBA(255,244,203,245))
+            nvgFill(ctx)
+        elseif s.variant == 2 then
+            nvgBeginPath(ctx)
+            nvgRoundedRect(ctx, x - 7, y - 3, 14, 8, 2)
+            nvgFillColor(ctx, nvgRGBA(235,230,210,245))
+            nvgFill(ctx)
+            nvgBeginPath(ctx)
+            nvgRect(ctx, x - 5, y - 1, 3, 3)
+            nvgRect(ctx, x + 2, y - 1, 3, 3)
+            nvgFillColor(ctx, nvgRGBA(35,160,183,255))
+            nvgFill(ctx)
+        else
+            nvgBeginPath(ctx)
+            nvgRoundedRect(ctx, x - 5, y - 4, 10, 9, 2)
+            nvgFillColor(ctx, nvgRGBA(224,237,236,245))
+            nvgFill(ctx)
+            nvgBeginPath(ctx)
+            nvgMoveTo(ctx, x, y - 4)
+            nvgLineTo(ctx, x, y - 11)
+            nvgLineTo(ctx, x + 5, y - 7)
+            nvgStrokeWidth(ctx, 1.5)
+            nvgStrokeColor(ctx, nvgRGBA(255,213,79,255))
+            nvgStroke(ctx)
+        end
+
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, x - 5, y + 7, 1.2)
+        nvgCircle(ctx, x + 5, y + 7, 1.2)
+        nvgFillColor(ctx, nvgRGBA(255,242,180,255))
         nvgFill(ctx)
     end
 end
@@ -712,8 +814,18 @@ local function DrawParticles(ctx)
     for _, p in ipairs(particles_) do
         local alpha = Clamp(p.life / p.maxLife, 0, 1)
         nvgBeginPath(ctx)
-        nvgCircle(ctx, p.x, p.y, 2 + alpha * 2)
-        nvgFillColor(ctx, nvgRGBA(255,213,79, math.floor(230 * alpha)))
+        nvgCircle(ctx, p.x, p.y, 6 + alpha * 3)
+        nvgFillPaint(ctx, nvgRadialGradient(ctx, p.x, p.y, 1, 8,
+            nvgRGBA(255,232,142,math.floor(120 * alpha)),
+            nvgRGBA(255,213,79,0)))
+        nvgFill(ctx)
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, p.x, p.y - 4)
+        nvgLineTo(ctx, p.x + 3, p.y)
+        nvgLineTo(ctx, p.x, p.y + 4)
+        nvgLineTo(ctx, p.x - 3, p.y)
+        nvgClosePath(ctx)
+        nvgFillColor(ctx, nvgRGBA(255,232,142, math.floor(245 * alpha)))
         nvgFill(ctx)
     end
 end
@@ -725,6 +837,7 @@ function HandleNanoVGRender()
     nvgScale(vg_, drawScale_, drawScale_)
     nvgTranslate(vg_, offsetX_, offsetY_)
     DrawBackground(vg_)
+    DrawSeaProps(vg_)
     DrawLight(vg_)
     DrawShips(vg_)
     DrawParticles(vg_)

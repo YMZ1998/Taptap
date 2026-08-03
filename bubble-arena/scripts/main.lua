@@ -965,20 +965,30 @@ end
 local function DrawCrate(ctx, x, y)
     nvgBeginPath(ctx)
     nvgRoundedRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6, 5)
-    nvgFillColor(ctx, nvgRGBA(249,95,3,255))
+    nvgFillPaint(ctx, nvgLinearGradient(ctx, x, y, x, y + CELL,
+        nvgRGBA(255,151,42,255), nvgRGBA(194,62,12,255)))
     nvgFill(ctx)
-    nvgBeginPath(ctx)
-    nvgRect(ctx, x + 7, y + 7, CELL - 14, CELL - 14)
-    nvgFillColor(ctx, nvgRGBA(255,174,34,255))
-    nvgFill(ctx)
-    nvgBeginPath(ctx)
-    nvgMoveTo(ctx, x + 7, y + 7)
-    nvgLineTo(ctx, x + CELL - 7, y + CELL - 7)
-    nvgMoveTo(ctx, x + CELL - 7, y + 7)
-    nvgLineTo(ctx, x + 7, y + CELL - 7)
-    nvgStrokeWidth(ctx, 4)
-    nvgStrokeColor(ctx, nvgRGBA(161,52,7,255))
+    nvgStrokeWidth(ctx, 2)
+    nvgStrokeColor(ctx, nvgRGBA(92,30,9,255))
     nvgStroke(ctx)
+    nvgBeginPath(ctx)
+    nvgRoundedRect(ctx, x + 7, y + 7, CELL - 14, CELL - 14, 3)
+    nvgFillColor(ctx, nvgRGBA(255,186,62,255))
+    nvgFill(ctx)
+    nvgBeginPath(ctx)
+    nvgMoveTo(ctx, x + 8, y + 9)
+    nvgLineTo(ctx, x + CELL - 8, y + CELL - 9)
+    nvgMoveTo(ctx, x + CELL - 8, y + 9)
+    nvgLineTo(ctx, x + 8, y + CELL - 9)
+    nvgStrokeWidth(ctx, 5)
+    nvgStrokeColor(ctx, nvgRGBA(174,65,13,255))
+    nvgStroke(ctx)
+    for _, bolt in ipairs({{8,8}, {CELL - 8,8}, {8,CELL - 8}, {CELL - 8,CELL - 8}}) do
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, x + bolt[1], y + bolt[2], 1.6)
+        nvgFillColor(ctx, nvgRGBA(255,226,135,255))
+        nvgFill(ctx)
+    end
 end
 
 local function DrawMap(ctx)
@@ -998,61 +1008,105 @@ local function DrawPickup(ctx, pickup)
     local cx = BOARD_X + (pickup.col - 0.5) * CELL
     local cy = BOARD_Y + (pickup.row - 0.5) * CELL
     local pulse = 1 + math.sin(pickup.pulse) * 0.12
+    local color = pickup.kind == "capacity" and {214,53,255}
+        or (pickup.kind == "range" and {255,198,26}
+        or (pickup.kind == "speed" and {67,213,44}
+        or {111,231,255}))
+
     nvgBeginPath(ctx)
-    nvgCircle(ctx, cx, cy, 10 * pulse)
-    local color = pickup.kind == "capacity" and nvgRGBA(214,53,255,255)
-        or (pickup.kind == "range" and nvgRGBA(255,198,26,255)
-        or (pickup.kind == "speed" and nvgRGBA(67,213,44,255)
-        or nvgRGBA(111,231,255,255)))
-    nvgFillColor(ctx, color)
+    nvgCircle(ctx, cx, cy, 15 * pulse)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, cx, cy, 2, 15 * pulse,
+        nvgRGBA(color[1],color[2],color[3],90), nvgRGBA(color[1],color[2],color[3],0)))
     nvgFill(ctx)
-    nvgStrokeWidth(ctx, 3)
-    nvgStrokeColor(ctx, nvgRGBA(10,16,32,255))
+
+    nvgBeginPath(ctx)
+    nvgRoundedRect(ctx, cx - 11, cy - 11, 22, 22, 7)
+    nvgFillPaint(ctx, nvgLinearGradient(ctx, cx, cy - 11, cx, cy + 11,
+        nvgRGBA(color[1],color[2],color[3],255),
+        nvgRGBA(math.floor(color[1] * 0.52),math.floor(color[2] * 0.52),math.floor(color[3] * 0.52),255)))
+    nvgFill(ctx)
+    nvgStrokeWidth(ctx, 2.5)
+    nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
     nvgStroke(ctx)
+
     nvgBeginPath(ctx)
     if pickup.kind == "speed" then
-        nvgMoveTo(ctx, cx - 6, cy + 5)
-        nvgLineTo(ctx, cx + 6, cy - 5)
+        nvgMoveTo(ctx, cx - 7, cy - 5)
+        nvgLineTo(ctx, cx - 1, cy)
+        nvgLineTo(ctx, cx - 7, cy + 5)
         nvgMoveTo(ctx, cx, cy - 5)
-        nvgLineTo(ctx, cx + 6, cy - 5)
-        nvgLineTo(ctx, cx + 6, cy + 1)
-    elseif pickup.kind == "range" then
-        nvgMoveTo(ctx, cx - 6, cy)
         nvgLineTo(ctx, cx + 6, cy)
-        nvgMoveTo(ctx, cx, cy - 6)
-        nvgLineTo(ctx, cx, cy + 6)
+        nvgLineTo(ctx, cx, cy + 5)
+    elseif pickup.kind == "range" then
+        nvgMoveTo(ctx, cx - 7, cy)
+        nvgLineTo(ctx, cx + 7, cy)
+        nvgMoveTo(ctx, cx - 7, cy)
+        nvgLineTo(ctx, cx - 3, cy - 4)
+        nvgMoveTo(ctx, cx - 7, cy)
+        nvgLineTo(ctx, cx - 3, cy + 4)
+        nvgMoveTo(ctx, cx + 7, cy)
+        nvgLineTo(ctx, cx + 3, cy - 4)
+        nvgMoveTo(ctx, cx + 7, cy)
+        nvgLineTo(ctx, cx + 3, cy + 4)
     elseif pickup.kind == "shield" then
-        nvgCircle(ctx, cx, cy, 5)
-        nvgMoveTo(ctx, cx - 4, cy + 1)
-        nvgLineTo(ctx, cx, cy + 6)
-        nvgLineTo(ctx, cx + 4, cy + 1)
+        nvgMoveTo(ctx, cx, cy - 7)
+        nvgLineTo(ctx, cx + 6, cy - 4)
+        nvgLineTo(ctx, cx + 5, cy + 3)
+        nvgLineTo(ctx, cx, cy + 7)
+        nvgLineTo(ctx, cx - 5, cy + 3)
+        nvgLineTo(ctx, cx - 6, cy - 4)
+        nvgClosePath(ctx)
     else
-        nvgCircle(ctx, cx - 4, cy, 3)
-        nvgCircle(ctx, cx + 4, cy, 3)
+        nvgCircle(ctx, cx - 4, cy + 1, 3.5)
+        nvgCircle(ctx, cx + 4, cy + 1, 3.5)
+        nvgMoveTo(ctx, cx - 1, cy - 2)
+        nvgLineTo(ctx, cx + 2, cy - 6)
     end
-    nvgStrokeWidth(ctx, 3)
+    nvgStrokeWidth(ctx, 2.4)
     nvgStrokeColor(ctx, nvgRGBA(255,255,255,255))
     nvgStroke(ctx)
+
+    nvgBeginPath(ctx)
+    nvgRoundedRect(ctx, cx - 6, cy - 8, 8, 3, 1.5)
+    nvgFillColor(ctx, nvgRGBA(255,255,255,105))
+    nvgFill(ctx)
 end
 
 local function DrawBomb(ctx, bomb)
     local cx = BOARD_X + (bomb.col - 0.5) * CELL
     local cy = BOARD_Y + (bomb.row - 0.5) * CELL
-    local radius = 11 + math.sin(bomb.pulse) * 1.3
+    local radius = 11.5 + math.sin(bomb.pulse) * 1.3
+    nvgBeginPath(ctx)
+    nvgEllipse(ctx, cx, cy + 12, 10, 3.5)
+    nvgFillColor(ctx, nvgRGBA(0,0,0,100))
+    nvgFill(ctx)
     nvgBeginPath(ctx)
     nvgCircle(ctx, cx, cy, radius)
     nvgFillPaint(ctx, nvgRadialGradient(ctx, cx - 4, cy - 5, 2, radius,
-        nvgRGBA(111,231,255,255), nvgRGBA(13,80,180,255)))
+        nvgRGBA(183,247,255,255), nvgRGBA(18,92,194,255)))
     nvgFill(ctx)
     nvgStrokeWidth(ctx, 3)
-    nvgStrokeColor(ctx, nvgRGBA(10,16,32,255))
+    nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
     nvgStroke(ctx)
+
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, cx - 4, cy - 4, 3)
+    nvgFillColor(ctx, nvgRGBA(255,255,255,150))
+    nvgFill(ctx)
+
     nvgBeginPath(ctx)
     nvgMoveTo(ctx, cx + 5, cy - 9)
-    nvgLineTo(ctx, cx + 9, cy - 14)
+    nvgLineTo(ctx, cx + 9, cy - 13)
+    nvgLineTo(ctx, cx + 7, cy - 16)
     nvgStrokeWidth(ctx, 3)
     nvgStrokeColor(ctx, nvgRGBA(255,198,26,255))
     nvgStroke(ctx)
+
+    local danger = bomb.fuse < 0.75
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, cx + 7, cy - 16, danger and 4.5 or 3)
+    nvgFillColor(ctx, danger and nvgRGBA(255,72,84,255) or nvgRGBA(255,218,75,255))
+    nvgFill(ctx)
 end
 
 local function DrawFlame(ctx, flame)
@@ -1060,12 +1114,20 @@ local function DrawFlame(ctx, flame)
     local y = BOARD_Y + (flame.row - 1) * CELL
     local alpha = Clamp(flame.time / 0.58, 0, 1)
     nvgBeginPath(ctx)
-    nvgRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4)
-    nvgFillColor(ctx, nvgRGBA(31,162,255, math.floor(220 * alpha)))
+    nvgRoundedRect(ctx, x + 2, y + 12, CELL - 4, 10, 5)
+    nvgRoundedRect(ctx, x + 12, y + 2, 10, CELL - 4, 5)
+    nvgFillColor(ctx, nvgRGBA(32,205,255, math.floor(215 * alpha)))
     nvgFill(ctx)
     nvgBeginPath(ctx)
-    nvgCircle(ctx, x + CELL * 0.5, y + CELL * 0.5, 9 + 5 * alpha)
-    nvgFillColor(ctx, nvgRGBA(255,255,255, math.floor(240 * alpha)))
+    nvgCircle(ctx, x + CELL * 0.5, y + CELL * 0.5, 13 + 4 * alpha)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx,
+        x + CELL * 0.5, y + CELL * 0.5, 2, 15,
+        nvgRGBA(255,255,255,math.floor(245 * alpha)),
+        nvgRGBA(111,231,255,0)))
+    nvgFill(ctx)
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, x + CELL * 0.5, y + CELL * 0.5, 5 + 3 * alpha)
+    nvgFillColor(ctx, nvgRGBA(255,255,255,math.floor(250 * alpha)))
     nvgFill(ctx)
 end
 
@@ -1079,24 +1141,82 @@ local function DrawCharacter(ctx, character)
     nvgEllipse(ctx, cx, cy + 13, 10, 4)
     nvgFillColor(ctx, nvgRGBA(0,0,0,90))
     nvgFill(ctx)
+    local r, g, b = character.color[1], character.color[2], character.color[3]
+
     nvgBeginPath(ctx)
-    nvgCircle(ctx, cx, cy, 12)
-    nvgFillColor(ctx, nvgRGBA(character.color[1], character.color[2], character.color[3], 255))
+    nvgCircle(ctx, cx - 7, cy + 10, 4)
+    nvgCircle(ctx, cx + 7, cy + 10, 4)
+    nvgFillColor(ctx, nvgRGBA(5,13,31,255))
     nvgFill(ctx)
-    nvgStrokeWidth(ctx, 3)
-    nvgStrokeColor(ctx, nvgRGBA(10,16,32,255))
-    nvgStroke(ctx)
+
     nvgBeginPath(ctx)
-    nvgCircle(ctx, cx - 4, cy - 2, 2)
-    nvgCircle(ctx, cx + 4, cy - 2, 2)
-    nvgFillColor(ctx, nvgRGBA(255,255,255,255))
+    nvgRoundedRect(ctx, cx - 10, cy - 2, 20, 17, 7)
+    nvgFillPaint(ctx, nvgLinearGradient(ctx, cx, cy - 2, cx, cy + 15,
+        nvgRGBA(r,g,b,255),
+        nvgRGBA(math.floor(r * 0.62),math.floor(g * 0.62),math.floor(b * 0.62),255)))
     nvgFill(ctx)
-    nvgBeginPath(ctx)
-    nvgMoveTo(ctx, cx - 4, cy + 5)
-    nvgLineTo(ctx, cx + 4, cy + 5)
-    nvgStrokeWidth(ctx, 2)
-    nvgStrokeColor(ctx, nvgRGBA(10,16,32,255))
+    nvgStrokeWidth(ctx, 2.5)
+    nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
     nvgStroke(ctx)
+
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, cx, cy - 5, 11.5)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, cx - 4, cy - 9, 2, 13,
+        nvgRGBA(math.min(255,r + 70),math.min(255,g + 70),math.min(255,b + 70),255),
+        nvgRGBA(r,g,b,255)))
+    nvgFill(ctx)
+    nvgStrokeWidth(ctx, 2.5)
+    nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
+    nvgStroke(ctx)
+
+    if character.isPlayer then
+        nvgBeginPath(ctx)
+        nvgRoundedRect(ctx, cx - 8, cy - 9, 16, 9, 4.5)
+        nvgFillPaint(ctx, nvgLinearGradient(ctx, cx, cy - 9, cx, cy,
+            nvgRGBA(205,250,255,255), nvgRGBA(35,160,215,255)))
+        nvgFill(ctx)
+        nvgStrokeWidth(ctx, 1.5)
+        nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
+        nvgStroke(ctx)
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, cx - 4, cy - 5, 1.5)
+        nvgCircle(ctx, cx + 4, cy - 5, 1.5)
+        nvgFillColor(ctx, nvgRGBA(5,28,48,255))
+        nvgFill(ctx)
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, cx, cy - 17)
+        nvgLineTo(ctx, cx, cy - 20)
+        nvgStrokeWidth(ctx, 2)
+        nvgStrokeColor(ctx, nvgRGBA(111,231,255,255))
+        nvgStroke(ctx)
+    else
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, cx - 4, cy - 6, 2.6)
+        nvgCircle(ctx, cx + 4, cy - 6, 2.6)
+        nvgFillColor(ctx, nvgRGBA(255,255,255,255))
+        nvgFill(ctx)
+        nvgBeginPath(ctx)
+        nvgCircle(ctx, cx - 3.5, cy - 5.5, 1.2)
+        nvgCircle(ctx, cx + 3.5, cy - 5.5, 1.2)
+        nvgFillColor(ctx, nvgRGBA(5,13,31,255))
+        nvgFill(ctx)
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, cx - 7, cy - 11)
+        nvgLineTo(ctx, cx - 2, cy - 9)
+        nvgMoveTo(ctx, cx + 7, cy - 11)
+        nvgLineTo(ctx, cx + 2, cy - 9)
+        nvgMoveTo(ctx, cx - 4, cy + 1)
+        nvgLineTo(ctx, cx + 4, cy + 1)
+        nvgStrokeWidth(ctx, 1.8)
+        nvgStrokeColor(ctx, nvgRGBA(5,13,31,255))
+        nvgStroke(ctx)
+    end
+
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, cx, cy + 8, 3)
+    nvgFillColor(ctx, character.isPlayer and nvgRGBA(111,231,255,255)
+        or nvgRGBA(255,225,142,235))
+    nvgFill(ctx)
     if character.isPlayer then
         nvgBeginPath(ctx)
         nvgCircle(ctx, cx, cy, 15 + math.sin(elapsed_ * 5))
