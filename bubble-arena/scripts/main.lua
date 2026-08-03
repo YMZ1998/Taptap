@@ -70,21 +70,21 @@ local function BrawlForgeTheme()
             }},
         },
         colors = {
-            primary = {31, 162, 255, 255},
-            primaryHover = {70, 183, 255, 255},
-            primaryPressed = {13, 126, 230, 255},
-            secondary = {214, 53, 255, 255},
-            secondaryHover = {224, 97, 255, 255},
-            secondaryPressed = {181, 35, 232, 255},
-            background = {34, 89, 183, 255},
-            surface = {33, 69, 138, 255},
-            surfaceHover = {45, 102, 200, 255},
+            primary = {32, 205, 255, 255},
+            primaryHover = {93, 224, 255, 255},
+            primaryPressed = {11, 145, 214, 255},
+            secondary = {125, 73, 255, 255},
+            secondaryHover = {158, 112, 255, 255},
+            secondaryPressed = {91, 45, 219, 255},
+            background = {8, 20, 48, 255},
+            surface = {17, 43, 85, 248},
+            surfaceHover = {28, 65, 123, 255},
             text = {255, 255, 255, 255},
             textSecondary = {213, 226, 255, 255},
             textDisabled = {157, 166, 198, 255},
             disabled = {57, 71, 107, 255},
             disabledText = {139, 150, 184, 255},
-            border = {10, 16, 32, 255},
+            border = {5, 13, 31, 255},
             borderFocus = {111, 231, 255, 255},
             success = {67, 213, 44, 255},
             warning = {255, 198, 26, 255},
@@ -92,27 +92,30 @@ local function BrawlForgeTheme()
             info = {70, 199, 255, 255},
             overlay = {7, 16, 28, 187},
         },
-        radius = { none = 0, sm = 4, md = 6, lg = 10, xl = 14, full = 9999 },
+        radius = { none = 0, sm = 5, md = 8, lg = 12, xl = 16, full = 9999 },
         componentDefaults = {
-            borderRadius = 0,
+            borderRadius = 8,
             fontWeight = "bold",
         },
         components = {
             Button = {
-                borderWidth = {2, 4, 4, 2},
-                borderRadius = 0,
-                borderColor = {10, 16, 32, 255},
+                borderWidth = 2,
+                borderRadius = 10,
+                borderColor = {5, 13, 31, 255},
                 height = 54,
                 fontSize = 15,
                 fontWeight = "bold",
-                boxShadow = {{ x = 5, y = 5, blur = 0, color = {0, 0, 0, 64} }},
+                boxShadow = {
+                    { x = 0, y = 5, blur = 0, color = {3, 9, 24, 180} },
+                    { x = 0, y = 7, blur = 14, color = {0, 0, 0, 80} },
+                },
             },
             Card = {
-                borderWidth = 3,
-                borderRadius = 0,
-                borderColor = {10, 16, 32, 255},
-                backgroundColor = {33, 69, 138, 250},
-                boxShadow = {{ x = 6, y = 6, blur = 0, color = {0, 0, 0, 80} }},
+                borderWidth = 2,
+                borderRadius = 16,
+                borderColor = {111, 231, 255, 180},
+                backgroundColor = {17, 43, 85, 252},
+                boxShadow = {{ x = 0, y = 12, blur = 28, color = {0, 0, 0, 135} }},
             },
         },
     })
@@ -720,6 +723,12 @@ local function DirectionButton(text, name, left, bottom)
         bottom = bottom,
         width = 62,
         height = 58,
+        fontSize = 22,
+        backgroundGradient = {
+            direction = 180,
+            from = {125,73,255,255},
+            to = {70,39,188,255},
+        },
         onPointerDown = function() SetHeldDirection(name, true) end,
         onPointerUp = function() SetHeldDirection(name, false) end,
         onPointerCancel = function() SetHeldDirection(name, false) end,
@@ -727,29 +736,40 @@ local function DirectionButton(text, name, left, bottom)
 end
 
 local function CreateUI()
+    local cyanGradient = {
+        direction = 180,
+        from = {42,219,255,255},
+        to = {9,132,218,255},
+    }
+    local dangerGradient = {
+        direction = 180,
+        from = {255,91,112,255},
+        to = {213,35,76,255},
+    }
+
     scoreLabel_ = UI.Label {
         text = "得分 0",
-        position = "absolute", top = 17, left = 18, width = 145,
-        fontSize = 15, fontWeight = "bold",
+        position = "absolute", top = 18, left = 26, width = 130,
+        fontSize = 16, fontWeight = "bold",
         textStroke = {width = 2, color = {10,16,32,255}},
     }
     timerLabel_ = UI.Label {
         text = "03:00",
-        position = "absolute", top = 11, left = 158, width = 134,
-        fontSize = 22, fontWeight = "bold", textAlign = "center",
+        position = "absolute", top = 13, left = 158, width = 134,
+        fontSize = 24, fontWeight = "bold", textAlign = "center",
         fontColor = {255,198,26,255},
         textStroke = {width = 2, color = {10,16,32,255}},
     }
     comboLabel_ = UI.Label {
         text = "第 1 波",
-        position = "absolute", top = 18, right = 18, width = 140,
-        fontSize = 13, fontWeight = "bold", textAlign = "right",
+        position = "absolute", top = 19, right = 26, width = 130,
+        fontSize = 13.5, fontWeight = "bold", textAlign = "right",
         fontColor = {111,231,255,255},
         textStroke = {width = 2, color = {10,16,32,255}},
     }
     statsLabel_ = UI.Label {
         text = "",
-        position = "absolute", top = 58, left = 15, width = 420,
+        position = "absolute", top = 61, left = 20, width = 410,
         fontSize = 9.5, fontWeight = "bold", textAlign = "center",
         fontColor = {213,226,255,255},
         textStroke = {width = 1, color = {10,16,32,255}},
@@ -759,7 +779,7 @@ local function CreateUI()
         position = "absolute", top = 260, left = 55, width = 340, height = 62,
         fontSize = 20, fontWeight = "bold", textAlign = "center",
         padding = 12, backgroundColor = {10,16,32,225},
-        borderWidth = 3, borderColor = {111,231,255,255}, borderRadius = 0,
+        borderWidth = 2, borderColor = {111,231,255,255}, borderRadius = 12,
         fontColor = {255,198,26,255},
         textStroke = {width = 2, color = {10,16,32,255}},
         pointerEvents = "none",
@@ -790,6 +810,8 @@ local function CreateUI()
                     resultText_,
                     UI.Button {
                         text = "再来一局", variant = "success", width = 230,
+                        backgroundGradient = cyanGradient,
+                        textColor = {5,13,31,255},
                         onClick = function() StartNewRound() end,
                     },
                 },
@@ -802,21 +824,56 @@ local function CreateUI()
         width = DESIGN_W, height = DESIGN_H,
         pointerEvents = "box-none",
         children = {
+            UI.Panel {
+                position = "absolute", top = 8, left = 12, right = 12, height = 45,
+                pointerEvents = "none",
+                backgroundColor = {5,13,31,224},
+                borderWidth = 2, borderColor = {42,219,255,150}, borderRadius = 12,
+            },
+            UI.Panel {
+                position = "absolute", top = 57, left = 18, right = 18, height = 27,
+                pointerEvents = "none",
+                backgroundColor = {10,27,58,220},
+                borderWidth = 1, borderColor = {125,73,255,150}, borderRadius = 8,
+            },
+            UI.Panel {
+                position = "absolute", left = 10, bottom = 14, width = 214, height = 206,
+                pointerEvents = "none",
+                backgroundColor = {5,13,31,210},
+                borderWidth = 2, borderColor = {125,73,255,150}, borderRadius = 18,
+            },
+            UI.Label {
+                text = "移动控制", position = "absolute", left = 26, bottom = 194,
+                width = 180, fontSize = 10, textAlign = "center",
+                fontColor = {190,175,255,230}, pointerEvents = "none",
+            },
+            UI.Panel {
+                position = "absolute", right = 12, bottom = 40, width = 202, height = 166,
+                pointerEvents = "none",
+                backgroundColor = {5,13,31,210},
+                borderWidth = 2, borderColor = {255,91,112,145}, borderRadius = 18,
+            },
+            UI.Label {
+                text = "爆破技能", position = "absolute", right = 25, bottom = 185,
+                width = 176, fontSize = 10, textAlign = "center",
+                fontColor = {255,157,170,230}, pointerEvents = "none",
+            },
             scoreLabel_, timerLabel_, comboLabel_, statsLabel_,
-            DirectionButton("上", "up", 84, 148),
-            DirectionButton("左", "left", 18, 86),
-            DirectionButton("右", "right", 150, 86),
-            DirectionButton("下", "down", 84, 24),
+            DirectionButton("↑", "up", 84, 139),
+            DirectionButton("←", "left", 18, 77),
+            DirectionButton("→", "right", 150, 77),
+            DirectionButton("↓", "down", 84, 15),
             UI.Button {
-                text = "放置水泡",
+                text = "放置泡泡",
                 variant = "danger",
-                position = "absolute", right = 24, bottom = 58,
-                width = 150, height = 100, fontSize = 16.5,
+                position = "absolute", right = 32, bottom = 68,
+                width = 162, height = 94, fontSize = 18,
+                backgroundGradient = dangerGradient,
                 onPointerDown = function() PlaceBomb(player_) end,
             },
             UI.Label {
                 text = "触屏按住移动 · 点击放泡 / WASD + 空格",
-                position = "absolute", bottom = 5, left = 190, width = 245,
+                position = "absolute", bottom = 14, left = 224, width = 214,
                 fontSize = 8.5, textAlign = "center",
                 fontColor = {213,226,255,190},
             },
@@ -839,35 +896,48 @@ local function DrawBackground(ctx)
     nvgBeginPath(ctx)
     nvgRect(ctx, -offsetX_, -offsetY_, screenW, screenH)
     nvgFillPaint(ctx, nvgLinearGradient(ctx, 0, -offsetY_, 0, DESIGN_H + offsetY_,
-        nvgRGBA(10, 31, 82, 255), nvgRGBA(34, 89, 183, 255)))
+        nvgRGBA(5, 13, 31, 255), nvgRGBA(17, 54, 105, 255)))
     nvgFill(ctx)
     for i = -4, 18 do
         nvgBeginPath(ctx)
         nvgMoveTo(ctx, i * 54, -offsetY_)
         nvgLineTo(ctx, i * 54 + 260, DESIGN_H + offsetY_)
         nvgStrokeWidth(ctx, 2)
-        nvgStrokeColor(ctx, nvgRGBA(111,231,255,18))
+        nvgStrokeColor(ctx, nvgRGBA(111,231,255,15))
         nvgStroke(ctx)
     end
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, 64, 170, 150)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, 64, 170, 5, 150,
+        nvgRGBA(125,73,255,42), nvgRGBA(125,73,255,0)))
+    nvgFill(ctx)
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, 405, 530, 170)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, 405, 530, 5, 170,
+        nvgRGBA(42,219,255,34), nvgRGBA(42,219,255,0)))
+    nvgFill(ctx)
 end
 
 local function DrawBoardFrame(ctx)
     local boardW, boardH = COLS * CELL, ROWS * CELL
     nvgBeginPath(ctx)
-    nvgRect(ctx, BOARD_X - 8, BOARD_Y - 8, boardW + 16, boardH + 16)
-    nvgFillColor(ctx, nvgRGBA(5,10,25,190))
+    nvgRoundedRect(ctx, BOARD_X - 11, BOARD_Y - 11, boardW + 22, boardH + 22, 12)
+    nvgFillColor(ctx, nvgRGBA(0,5,18,190))
     nvgFill(ctx)
     nvgBeginPath(ctx)
-    nvgRect(ctx, BOARD_X - 4, BOARD_Y - 4, boardW + 8, boardH + 8)
-    nvgFillColor(ctx, nvgRGBA(10,16,32,255))
+    nvgRoundedRect(ctx, BOARD_X - 6, BOARD_Y - 6, boardW + 12, boardH + 12, 8)
+    nvgFillColor(ctx, nvgRGBA(5,13,31,255))
     nvgFill(ctx)
+    nvgStrokeWidth(ctx, 2)
+    nvgStrokeColor(ctx, nvgRGBA(42,219,255,165))
+    nvgStroke(ctx)
 end
 
 local function DrawFloorCell(ctx, x, y, col, row)
     local even = (col + row) % 2 == 0
     nvgBeginPath(ctx)
     nvgRect(ctx, x, y, CELL, CELL)
-    nvgFillColor(ctx, even and nvgRGBA(31,102,174,255) or nvgRGBA(40,122,190,255))
+    nvgFillColor(ctx, even and nvgRGBA(22,78,132,255) or nvgRGBA(29,96,153,255))
     nvgFill(ctx)
     nvgBeginPath(ctx)
     nvgRect(ctx, x + 2, y + 2, CELL - 4, 2)
@@ -894,7 +964,7 @@ end
 
 local function DrawCrate(ctx, x, y)
     nvgBeginPath(ctx)
-    nvgRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6)
+    nvgRoundedRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6, 5)
     nvgFillColor(ctx, nvgRGBA(249,95,3,255))
     nvgFill(ctx)
     nvgBeginPath(ctx)
@@ -1005,6 +1075,10 @@ local function DrawCharacter(ctx, character)
     local cy = BOARD_Y + (character.row - 0.5) * CELL
     local bob = math.sin(elapsed_ * 8 + character.col) * 1.2
     cy = cy + bob
+    nvgBeginPath(ctx)
+    nvgEllipse(ctx, cx, cy + 13, 10, 4)
+    nvgFillColor(ctx, nvgRGBA(0,0,0,90))
+    nvgFill(ctx)
     nvgBeginPath(ctx)
     nvgCircle(ctx, cx, cy, 12)
     nvgFillColor(ctx, nvgRGBA(character.color[1], character.color[2], character.color[3], 255))

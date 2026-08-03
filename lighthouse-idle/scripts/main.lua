@@ -131,26 +131,26 @@ local function AstroonTheme()
             primary = {255, 213, 79, 255},
             primaryHover = {255, 224, 102, 255},
             primaryPressed = {240, 160, 48, 255},
-            secondary = {74, 139, 245, 255},
-            secondaryHover = {91, 156, 246, 255},
-            secondaryPressed = {51, 102, 204, 255},
-            background = {26, 17, 64, 255},
-            surface = {42, 31, 94, 245},
-            surfaceHover = {61, 42, 138, 255},
+            secondary = {35, 160, 183, 255},
+            secondaryHover = {55, 187, 207, 255},
+            secondaryPressed = {22, 119, 151, 255},
+            background = {5, 18, 32, 255},
+            surface = {13, 35, 55, 248},
+            surfaceHover = {20, 53, 78, 255},
             text = {255, 255, 255, 255},
-            textSecondary = {255, 255, 255, 170},
+            textSecondary = {194, 218, 225, 210},
             textDisabled = {255, 255, 255, 64},
-            disabled = {61, 42, 138, 255},
+            disabled = {28, 54, 70, 255},
             disabledText = {255, 255, 255, 85},
-            border = {255, 255, 255, 24},
+            border = {107, 205, 210, 48},
             success = {46, 204, 113, 255},
             warning = {255, 217, 61, 255},
             error = {255, 71, 87, 255},
             info = {61, 214, 232, 255},
             overlay = {0, 0, 0, 180},
         },
-        radius = { sm = 6, md = 10, lg = 16, xl = 20, full = 9999 },
-        componentDefaults = { borderRadius = 10 },
+        radius = { sm = 6, md = 10, lg = 16, xl = 22, full = 9999 },
+        componentDefaults = { borderRadius = 12 },
         components = {
             Button = {
                 borderRadius = 9999,
@@ -158,8 +158,8 @@ local function AstroonTheme()
                 fontSize = 10.5,
                 fontWeight = "bold",
                 glowShadow = {
-                    alpha = { default = 90, hover = 125 },
-                    blur = { default = 10, hover = 15 },
+                    alpha = { default = 70, hover = 115 },
+                    blur = { default = 12, hover = 18 },
                     offset = { default = {0, 3}, hover = {0, 3} },
                     pressed = { color = {0,0,0,64}, blur = 5, offset = {0,2} },
                 },
@@ -170,8 +170,8 @@ local function AstroonTheme()
                 borderRadius = 9999,
                 fillGradient = {
                     direction = "to-right",
-                    from = {61,214,232,255},
-                    to = {74,139,245,255},
+                    from = {75,226,215,255},
+                    to = {35,160,183,255},
                 },
             },
         },
@@ -325,13 +325,26 @@ local function FocusLight()
     UpdateUI()
 end
 
-local function MakeUpgradeCard(title, levelLabel, effectLabel, button)
+local function MakeUpgradeCard(title, symbol, accent, levelLabel, effectLabel, button)
     return UI.Panel {
         flexGrow = 1, flexBasis = 0, flexShrink = 1,
-        padding = 8, gap = 5, alignItems = "center",
-        backgroundColor = {42,31,94,245},
+        padding = 9, gap = 5, alignItems = "center",
+        backgroundColor = {10,30,48,245},
+        borderWidth = 1, borderColor = accent, borderRadius = 15,
         children = {
-            UI.Label { text = title, fontSize = 10.5, fontWeight = "bold" },
+            UI.Panel {
+                width = 38, height = 38,
+                justifyContent = "center", alignItems = "center",
+                backgroundColor = {accent[1], accent[2], accent[3], 42},
+                borderWidth = 1, borderColor = accent, borderRadius = 19,
+                children = {
+                    UI.Label {
+                        text = symbol, fontSize = 16, fontWeight = "bold",
+                        fontColor = accent,
+                    },
+                },
+            },
+            UI.Label { text = title, fontSize = 11.5, fontWeight = "bold" },
             levelLabel,
             effectLabel,
             button,
@@ -347,43 +360,44 @@ local function CreateUI()
     }
     local blueGradient = {
         direction = 180,
-        from = {74,139,245,255},
-        to = {51,102,204,255},
+        from = {35,160,183,255},
+        to = {22,119,151,255},
     }
 
     sparksLabel_ = UI.Label {
-        text = "0 星火", fontSize = 21, fontWeight = "bold",
+        text = "0 星火", fontSize = 25, fontWeight = "bold",
         textShadow = { offsetX = 0, offsetY = 2, blur = 7, color = {255,213,79,90} },
     }
-    incomeLabel_ = UI.Label { text = "每秒 +1", fontSize = 10.5, fontColor = {61,214,232,255} }
-    routeLabel_ = UI.Label { text = "近岸航线 ×1", fontSize = 10.5, fontColor = {255,255,255,170} }
+    incomeLabel_ = UI.Label { text = "每秒 +1", fontSize = 11, fontColor = {75,226,215,255} }
+    routeLabel_ = UI.Label { text = "近岸航线 ×1", fontSize = 10.5, fontColor = {194,218,225,255} }
     routeProgress_ = UI.ProgressBar { value = 0, max = 1, width = "100%", showLabel = false }
     routeHint_ = UI.Label {
         text = "下一航线：蓝礁航线", width = "100%",
         fontSize = 9, fontColor = {255,255,255,170}, textAlign = "center",
     }
     focusButton_ = UI.Button {
-        text = "轻触聚光 +5", variant = "primary", width = 190, height = 56,
-        textColor = {26,17,64,255}, backgroundGradient = goldGradient,
+        text = "轻触聚光 +5", variant = "primary", width = "100%", height = 58,
+        fontSize = 13.5,
+        textColor = {26,24,16,255}, backgroundGradient = goldGradient,
         onPointerDown = function() FocusLight() end,
     }
 
-    lensLevel_ = UI.Label { text = "Lv.1", fontSize = 9, fontColor = {255,255,255,170} }
-    lensEffect_ = UI.Label { text = "基础 1/秒", fontSize = 8.5, fontColor = {61,214,232,255} }
+    lensLevel_ = UI.Label { text = "Lv.1", fontSize = 9, fontColor = {194,218,225,220} }
+    lensEffect_ = UI.Label { text = "基础 1/秒", fontSize = 8.5, fontColor = {75,226,215,255} }
     lensButton_ = UI.Button {
         text = "升级 10", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
         onClick = function() BuyUpgrade("lens") end,
     }
-    beaconLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {255,255,255,170} }
-    beaconEffect_ = UI.Label { text = "产量 ×1.00", fontSize = 8.5, fontColor = {61,214,232,255} }
+    beaconLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {194,218,225,220} }
+    beaconEffect_ = UI.Label { text = "产量 ×1.00", fontSize = 8.5, fontColor = {75,226,215,255} }
     beaconButton_ = UI.Button {
         text = "升级 60", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
         onClick = function() BuyUpgrade("beacon") end,
     }
-    bellLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {255,255,255,170} }
-    bellEffect_ = UI.Label { text = "离线 2.0小时", fontSize = 8.5, fontColor = {61,214,232,255} }
+    bellLevel_ = UI.Label { text = "Lv.0", fontSize = 9, fontColor = {194,218,225,220} }
+    bellEffect_ = UI.Label { text = "离线 2.0小时", fontSize = 8.5, fontColor = {75,226,215,255} }
     bellButton_ = UI.Button {
         text = "升级 180", variant = "secondary", width = "100%", height = 50,
         backgroundGradient = blueGradient,
@@ -393,22 +407,23 @@ local function CreateUI()
     offlineTitle_ = UI.Label { text = "灯塔从未熄灭", fontSize = 16.5, fontWeight = "bold" }
     offlineText_ = UI.Label {
         text = "", width = "100%", whiteSpace = "normal", textAlign = "center",
-        fontSize = 10.5, lineHeight = 1.5, fontColor = {255,255,255,170},
+        fontSize = 10.5, lineHeight = 1.5, fontColor = {194,218,225,220},
     }
     offlinePanel_ = UI.Panel {
         visible = false,
         position = "absolute", top = 0, right = 0, bottom = 0, left = 0,
         justifyContent = "center", alignItems = "center",
-        backgroundColor = {8,6,26,190},
+        backgroundColor = {2,10,18,210},
         children = {
             UI.Panel {
                 width = "84%", maxWidth = 360, padding = 28, gap = 16, alignItems = "center",
-                backgroundColor = {42,31,94,250},
+                backgroundColor = {13,35,55,252},
+                borderWidth = 2, borderColor = {255,213,79,150}, borderRadius = 20,
                 children = {
                     offlineTitle_, offlineText_,
                     UI.Button {
                         text = "收下星火", variant = "primary", width = "100%", height = 54,
-                        textColor = {26,17,64,255}, backgroundGradient = goldGradient,
+                        textColor = {26,24,16,255}, backgroundGradient = goldGradient,
                         onClick = function()
                             offlinePanel_:Hide()
                             UpdateUI()
@@ -422,9 +437,12 @@ local function CreateUI()
     local upgradeRow = UI.Panel {
         flexDirection = "row", gap = 8, width = "100%",
         children = {
-            MakeUpgradeCard("镜片", lensLevel_, lensEffect_, lensButton_),
-            MakeUpgradeCard("航标", beaconLevel_, beaconEffect_, beaconButton_),
-            MakeUpgradeCard("雾钟", bellLevel_, bellEffect_, bellButton_),
+            MakeUpgradeCard("镜片", "镜", {75,226,215,210},
+                lensLevel_, lensEffect_, lensButton_),
+            MakeUpgradeCard("航标", "标", {92,168,255,210},
+                beaconLevel_, beaconEffect_, beaconButton_),
+            MakeUpgradeCard("雾钟", "钟", {255,213,79,210},
+                bellLevel_, bellEffect_, bellButton_),
         },
     }
 
@@ -437,20 +455,55 @@ local function CreateUI()
                 children = {
                     UI.Panel {
                         position = "absolute", top = 12, left = 16, right = 16,
+                        padding = 12, gap = 3,
                         alignItems = "center", pointerEvents = "none",
-                        children = { sparksLabel_, incomeLabel_, routeLabel_ },
+                        backgroundColor = {7,25,42,225},
+                        borderWidth = 1, borderColor = {75,226,215,100}, borderRadius = 18,
+                        children = {
+                            UI.Label {
+                                text = "灯塔星火", fontSize = 9, letterSpacing = 1.5,
+                                fontColor = {194,218,225,190},
+                            },
+                            sparksLabel_,
+                            UI.Panel {
+                                flexDirection = "row", gap = 16, alignItems = "center",
+                                children = { incomeLabel_, routeLabel_ },
+                            },
+                        },
                     },
                     UI.Panel {
-                        position = "absolute", bottom = 286, left = 0, right = 0,
-                        alignItems = "center", children = { focusButton_ },
+                        position = "absolute", top = 116, left = 42, right = 42,
+                        padding = 12, gap = 7, alignItems = "center",
+                        backgroundColor = {7,25,42,218},
+                        borderWidth = 1, borderColor = {255,213,79,110}, borderRadius = 18,
+                        children = {
+                            UI.Label {
+                                text = "守护航线 · 点亮迷雾",
+                                fontSize = 9.5, fontColor = {255,232,154,225},
+                            },
+                            focusButton_,
+                        },
                     },
                     UI.Panel {
-                        position = "absolute", bottom = 16, left = 12, right = 12,
+                        position = "absolute", bottom = 12, left = 12, right = 12,
                         gap = 10,
                         children = {
                             UI.Panel {
-                                padding = 10, gap = 6, backgroundColor = {42,31,94,230},
-                                children = { routeHint_, routeProgress_ },
+                                padding = 10, gap = 6, backgroundColor = {7,25,42,230},
+                                borderWidth = 1, borderColor = {75,226,215,80}, borderRadius = 14,
+                                children = {
+                                    UI.Label {
+                                        text = "航线进度", width = "100%", textAlign = "center",
+                                        fontSize = 9, fontWeight = "bold",
+                                        fontColor = {75,226,215,255},
+                                    },
+                                    routeHint_, routeProgress_,
+                                },
+                            },
+                            UI.Label {
+                                text = "设施升级", width = "100%", textAlign = "center",
+                                fontSize = 9.5, fontWeight = "bold",
+                                fontColor = {194,218,225,220},
                             },
                             upgradeRow,
                         },
@@ -522,7 +575,13 @@ local function DrawBackground(ctx)
     nvgBeginPath(ctx)
     nvgRect(ctx, 0, 0, DESIGN_W, DESIGN_H)
     nvgFillPaint(ctx, nvgLinearGradient(ctx, 0, 0, 0, DESIGN_H,
-        nvgRGBA(26,17,64,255), nvgRGBA(45,27,105,255)))
+        nvgRGBA(4,16,30,255), nvgRGBA(11,54,70,255)))
+    nvgFill(ctx)
+
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, 352, 115, 46)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, 342, 105, 3, 50,
+        nvgRGBA(255,245,204,210), nvgRGBA(138,195,205,0)))
     nvgFill(ctx)
 
     for i = 1, 20 do
@@ -530,8 +589,8 @@ local function DrawBackground(ctx)
         local y = 70 + (i * 47) % 420
         local alpha = 28 + 20 * math.sin(elapsed_ * 0.7 + i)
         nvgBeginPath(ctx)
-        nvgCircle(ctx, x, y, 1.1)
-        nvgFillColor(ctx, nvgRGBA(150,200,240, math.floor(alpha)))
+        nvgCircle(ctx, x, y, 0.8 + (i % 3) * 0.35)
+        nvgFillColor(ctx, nvgRGBA(177,226,235, math.floor(alpha)))
         nvgFill(ctx)
     end
 
@@ -542,23 +601,35 @@ local function DrawBackground(ctx)
             local wave = math.sin(x * 0.038 + elapsed_ * 0.35 + i) * 4
             if x == -20 then nvgMoveTo(ctx, x, y + wave) else nvgLineTo(ctx, x, y + wave) end
         end
-        nvgStrokeColor(ctx, nvgRGBA(61,214,232,16))
+        nvgStrokeColor(ctx, nvgRGBA(75,226,215,14 + i * 3))
         nvgStrokeWidth(ctx, 1.3)
         nvgStroke(ctx)
     end
+
+    nvgBeginPath(ctx)
+    nvgRect(ctx, 0, 520, DESIGN_W, 280)
+    nvgFillPaint(ctx, nvgLinearGradient(ctx, 0, 520, 0, 800,
+        nvgRGBA(5,38,55,40), nvgRGBA(2,17,28,180)))
+    nvgFill(ctx)
 end
 
 local function DrawLight(ctx)
     local pulse = 1 + math.max(routePulse_, lighthousePulse_) * 0.12
+    local beamTopX = DESIGN_W / 2 + math.sin(elapsed_ * 0.42) * 92
     local beam = nvgLinearGradient(ctx, DESIGN_W / 2, 410, DESIGN_W / 2, 65,
-        nvgRGBA(255,213,79,100), nvgRGBA(255,213,79,0))
+        nvgRGBA(255,213,79,110), nvgRGBA(255,238,170,0))
     nvgBeginPath(ctx)
     nvgMoveTo(ctx, DESIGN_W / 2 - 13, 410)
-    nvgLineTo(ctx, DESIGN_W / 2 - 150 * pulse, 70)
-    nvgLineTo(ctx, DESIGN_W / 2 + 150 * pulse, 70)
+    nvgLineTo(ctx, beamTopX - 115 * pulse, 70)
+    nvgLineTo(ctx, beamTopX + 115 * pulse, 70)
     nvgLineTo(ctx, DESIGN_W / 2 + 13, 410)
     nvgClosePath(ctx)
     nvgFillPaint(ctx, beam)
+    nvgFill(ctx)
+
+    nvgBeginPath(ctx)
+    nvgEllipse(ctx, DESIGN_W / 2, 648, 72, 18)
+    nvgFillColor(ctx, nvgRGBA(3,17,27,230))
     nvgFill(ctx)
 
     nvgBeginPath(ctx)
@@ -571,14 +642,53 @@ local function DrawLight(ctx)
         nvgRGBA(235,230,225,255), nvgRGBA(116,105,150,255)))
     nvgFill(ctx)
 
+    for i = 0, 3 do
+        local y = 470 + i * 43
+        local halfTop = 16 + (y - 412) * 0.065
+        local halfBottom = halfTop + 3
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx, DESIGN_W / 2 - halfTop, y)
+        nvgLineTo(ctx, DESIGN_W / 2 + halfTop, y)
+        nvgLineTo(ctx, DESIGN_W / 2 + halfBottom, y + 17)
+        nvgLineTo(ctx, DESIGN_W / 2 - halfBottom, y + 17)
+        nvgClosePath(ctx)
+        nvgFillColor(ctx, nvgRGBA(28,86,101,125))
+        nvgFill(ctx)
+    end
+
     nvgBeginPath(ctx)
     nvgRoundedRect(ctx, DESIGN_W / 2 - 29, 392, 58, 40, 9)
-    nvgFillColor(ctx, nvgRGBA(42,31,94,255))
+    nvgFillColor(ctx, nvgRGBA(10,36,54,255))
+    nvgFill(ctx)
+    nvgStrokeWidth(ctx, 2)
+    nvgStrokeColor(ctx, nvgRGBA(75,226,215,150))
+    nvgStroke(ctx)
+
+    nvgBeginPath(ctx)
+    nvgMoveTo(ctx, DESIGN_W / 2 - 36, 394)
+    nvgLineTo(ctx, DESIGN_W / 2, 372)
+    nvgLineTo(ctx, DESIGN_W / 2 + 36, 394)
+    nvgClosePath(ctx)
+    nvgFillColor(ctx, nvgRGBA(5,24,39,255))
+    nvgFill(ctx)
+
+    nvgBeginPath(ctx)
+    nvgCircle(ctx, DESIGN_W / 2, 411, 26 + lighthousePulse_ * 9)
+    nvgFillPaint(ctx, nvgRadialGradient(ctx, DESIGN_W / 2, 411, 2,
+        26 + lighthousePulse_ * 9,
+        nvgRGBA(255,238,170,150), nvgRGBA(255,213,79,0)))
     nvgFill(ctx)
     nvgBeginPath(ctx)
-    nvgCircle(ctx, DESIGN_W / 2, 411, 12 + lighthousePulse_ * 5)
-    nvgFillColor(ctx, nvgRGBA(255,213,79,255))
+    nvgCircle(ctx, DESIGN_W / 2, 411, 10 + lighthousePulse_ * 4)
+    nvgFillColor(ctx, nvgRGBA(255,222,96,255))
     nvgFill(ctx)
+
+    nvgBeginPath(ctx)
+    nvgMoveTo(ctx, DESIGN_W / 2 - 38, 436)
+    nvgLineTo(ctx, DESIGN_W / 2 + 38, 436)
+    nvgStrokeWidth(ctx, 3)
+    nvgStrokeColor(ctx, nvgRGBA(194,218,225,210))
+    nvgStroke(ctx)
 end
 
 local function DrawShips(ctx)
